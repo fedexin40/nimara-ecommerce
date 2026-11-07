@@ -28,6 +28,9 @@ export const metadata: Metadata = {
     template: `%s | ${clientEnvs.NEXT_PUBLIC_DEFAULT_PAGE_TITLE}`,
     default: clientEnvs.NEXT_PUBLIC_DEFAULT_PAGE_TITLE,
   },
+  other: {
+    "facebook-domain-verification": "ulyly0g8xirddkg3y00lh94zavde5d",
+  },
 };
 
 export default async function LocaleLayout({
