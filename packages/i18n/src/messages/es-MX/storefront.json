@@ -237,7 +237,7 @@
     "free-shipping": "Envío gratis",
     "image-alt": "Imagen de {productName}",
     "label-slug": "Etiqueta-{slug}",
-    "standard-parcel": "Paquete estándar",
+    "standard-parcel": "En compras mayores o iguales a $1,500 MXN",
     "variant-select": "Seleccionar variante",
     "variant-select-label": "Etiqueta de selección de variante",
     "you-may-also-like": "También te puede gustar"

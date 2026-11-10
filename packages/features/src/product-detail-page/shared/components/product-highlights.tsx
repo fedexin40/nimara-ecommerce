@@ -31,7 +31,7 @@ export const ProductHighlights = async (props: Props) => {
   );
 
   return (
-    <>
+    <div className="mt-4">
       {hasFreeShipping && (
         <Alert className="text-primary">
           <Truck className="size-4" />
@@ -46,6 +46,6 @@ export const ProductHighlights = async (props: Props) => {
           <AlertTitle>{t("free-30-days")}</AlertTitle>
         </Alert>
       )}
-    </>
+    </div>
   );
 };
