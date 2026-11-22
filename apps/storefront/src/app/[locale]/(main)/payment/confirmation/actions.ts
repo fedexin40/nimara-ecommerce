@@ -80,8 +80,8 @@ const processCheckoutPayment = async ({
 
     // 1. In Mexico some payments like oxxo are not pay immediately
     // so instead of failing return to home
-    // Besides Paypal is not processed here, that's why it is just sending to home
-    if (!resultProcess.ok || provider == "paypal") {
+    // Besides Paypal and Mercado Pagp is not processed here, that's why it is just sending to home
+    if (!resultProcess.ok || ["paypal", "mercadopago"].includes(provider)) {
       redirect({
         href: paths.home.asPath(),
         locale,

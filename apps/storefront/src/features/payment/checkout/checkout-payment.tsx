@@ -35,10 +35,16 @@ import { type BillingAddressPath, type PaymentSchema } from "./schema";
 import { type TabName } from "./tabs/address-tab";
 import { type CommonPaymentProps } from "./types";
 
-type PaymentProvidersType = "stripe" | "paypal";
+type PaymentProvidersType = "stripe" | "paypal" | "mercadopago";
 
 type CheckoutPaymentProps = CommonPaymentProps & {
   paymentGatewayMethods: PaymentMethod[];
+};
+
+type MercadoPagoCreateOrderResponse = {
+  checkout_url?: string;
+  error?: string;
+  id?: string;
 };
 
 /**
@@ -82,6 +88,14 @@ export const CheckoutPayment = ({
     onErrors: setErrors,
   });
   const elementsRef = useRef<unknown>(null);
+  const mercadoPagoInFlight = useRef(false);
+  const mercadoPagoAttempt = useRef<{
+    amount: number;
+    checkoutId: string;
+    currency: string;
+    email: string | null;
+    idempotencyKey: string;
+  } | null>(null);
 
   const defaultPaymentMethod =
     paymentGatewayMethods.find(({ isDefault }) => isDefault)?.token ??
@@ -180,6 +194,134 @@ export const CheckoutPayment = ({
     router.refresh();
   };
 
+  const handleUpdateBillingAddress = async ({
+    sameAsShippingAddress,
+    saveAddressForFutureUse,
+    billingAddress,
+  }: PaymentSchema) => {
+    delete billingAddress?.id;
+
+    const result = await updateBillingAddress({
+      checkout,
+      input: {
+        sameAsShippingAddress,
+        saveAddressForFutureUse,
+        billingAddress,
+      },
+      revalidateCheckout: false,
+    });
+
+    if (!result.ok) {
+      const isMercadoPago =
+        isAddingNewPaymentMethod && PaymentProvider === "mercadopago";
+      let billingErrorMessage = isMercadoPago
+        ? "Revisa los datos de facturación."
+        : "Could not update billing address";
+
+      result.errors.forEach(({ field, code }) => {
+        if (isGlobalError(field)) {
+          const message = t(`errors.${code}`);
+
+          if (isMercadoPago) {
+            billingErrorMessage = message;
+          } else {
+            toast({
+              variant: "destructive",
+              description: message,
+            });
+          }
+        } else {
+          form.setError(`billingAddress.${field}` as BillingAddressPath, {
+            message: t(`errors.${code}`),
+          });
+        }
+      });
+
+      throw new Error(billingErrorMessage);
+    }
+  };
+
+  const handleMercadoPagoPayment = async (values: PaymentSchema) => {
+    if (mercadoPagoInFlight.current || isProcessing || isCountryChanging) {
+      return;
+    }
+
+    mercadoPagoInFlight.current = true;
+    form.clearErrors("root.mercadoPago");
+    setIsProcessing(true);
+
+    let isRedirecting = false;
+
+    try {
+      await handleUpdateBillingAddress(values);
+
+      const { amount, currency } = checkout.totalPrice.gross;
+      const email = checkout.email ?? null;
+      let attempt = mercadoPagoAttempt.current;
+
+      if (
+        attempt?.checkoutId !== checkout.id ||
+        attempt.email !== email ||
+        attempt.amount !== amount ||
+        attempt.currency !== currency
+      ) {
+        attempt = {
+          checkoutId: checkout.id,
+          email,
+          amount,
+          currency,
+          idempotencyKey: crypto.randomUUID(),
+        };
+        mercadoPagoAttempt.current = attempt;
+      }
+
+      const response = await fetch("/api/mercadopago/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkoutId: checkout.id,
+          email,
+          amount,
+          currency,
+          idempotencyKey: attempt.idempotencyKey,
+        }),
+      });
+
+      const result = (await response.json()) as MercadoPagoCreateOrderResponse;
+
+      if (!response.ok || !result.checkout_url) {
+        throw new Error(
+          result.error ?? "No se pudo iniciar el pago con Mercado Pago.",
+        );
+      }
+
+      const checkoutUrl = new URL(result.checkout_url);
+
+      if (
+        checkoutUrl.protocol !== "https:" ||
+        checkoutUrl.hostname !== "www.mercadopago.com.mx"
+      ) {
+        throw new Error("Mercado Pago devolvió una URL de pago inválida.");
+      }
+
+      window.location.assign(checkoutUrl.href);
+      isRedirecting = true;
+    } catch (error) {
+      form.setError("root.mercadoPago", {
+        type: "server",
+        message:
+          error instanceof Error
+            ? error.message
+            : "No se pudo iniciar el pago con Mercado Pago.",
+      });
+    } finally {
+      if (!isRedirecting) {
+        mercadoPagoInFlight.current = false;
+        setIsProcessing(false);
+      }
+    }
+  };
+
   const handlePlaceOrder = usePaymentSubmit({
     checkout,
     elementsRef,
@@ -249,7 +391,14 @@ export const CheckoutPayment = ({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(handlePlaceOrder)} noValidate>
+      <form
+        onSubmit={form.handleSubmit(
+          isAddingNewPaymentMethod && PaymentProvider === "mercadopago"
+            ? handleMercadoPagoPayment
+            : handlePlaceOrder,
+        )}
+        noValidate
+      >
         <div className="mb-8 space-y-6">
           <Tabs
             defaultValue={paymentMethodTab}
@@ -276,6 +425,7 @@ export const CheckoutPayment = ({
             <TabsContent value="new">
               <RadioGroup
                 value={PaymentProvider}
+                disabled={isProcessing}
                 onValueChange={(value) =>
                   setPaymentProvider(value as PaymentProvidersType)
                 }
@@ -342,50 +492,54 @@ export const CheckoutPayment = ({
                       <PayPalPayment
                         checkout={checkout}
                         onUpdateBillingAddress={form.handleSubmit(
-                          async ({
-                            sameAsShippingAddress,
-                            saveAddressForFutureUse,
-                            billingAddress,
-                          }) => {
-                            delete billingAddress?.id;
-
-                            const result = await updateBillingAddress({
-                              checkout,
-                              input: {
-                                sameAsShippingAddress,
-                                saveAddressForFutureUse,
-                                billingAddress,
-                              },
-                              revalidateCheckout: false,
-                            });
-
-                            if (!result.ok) {
-                              result.errors.forEach(({ field, code }) => {
-                                if (isGlobalError(field)) {
-                                  toast({
-                                    variant: "destructive",
-                                    description: t(`errors.${code}`),
-                                  });
-                                } else {
-                                  form.setError(
-                                    `billingAddress.${field}` as BillingAddressPath,
-                                    {
-                                      message: t(`errors.${code}`),
-                                    },
-                                  );
-                                }
-                              });
-
-                              throw new Error(
-                                "Could not update billing address",
-                              );
-                            }
-                          },
+                          handleUpdateBillingAddress,
                         )}
                       />
                     </div>
                   </div>
                 </label>
+                <div className="flex items-start gap-3 rounded-md border p-4">
+                  <RadioGroupItem
+                    id="payment-provider-mercadopago"
+                    value="mercadopago"
+                    className="mt-1"
+                    disabled={isProcessing}
+                  />
+
+                  <div className="flex-1">
+                    <label
+                      htmlFor="payment-provider-mercadopago"
+                      className="cursor-pointer font-medium"
+                    >
+                      Mercado Pago
+                    </label>
+                    <p className="text-sm text-muted-foreground">
+                      Completa tu pago en Mercado Pago.
+                    </p>
+
+                    {PaymentProvider === "mercadopago" && (
+                      <>
+                        {form.formState.errors.root?.mercadoPago?.message && (
+                          <p
+                            role="alert"
+                            className="mt-4 text-sm text-destructive"
+                          >
+                            {form.formState.errors.root.mercadoPago.message}
+                          </p>
+                        )}
+                        <button
+                          type="submit"
+                          className="mt-4 w-full rounded-sm bg-[#00B1EA] px-4 py-3 font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:w-3/4 lg:w-1/2"
+                          disabled={isProcessing || isCountryChanging}
+                        >
+                          {isProcessing
+                            ? "Abriendo Mercado Pago…"
+                            : "Pagar con Mercado Pago"}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
               </RadioGroup>
             </TabsContent>
           </Tabs>

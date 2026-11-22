@@ -35,7 +35,9 @@
         "SENTRY_ORG",
         "SENTRY_PROJECT",
         "SENTRY_DEBUG",
-        "PAYPAL_CLIENT_SECRET"
+        "PAYPAL_CLIENT_SECRET",
+        "MERCADOPAGO_ACCESS_TOKEN",
+        "MERCADOPAGO_RETURN_URL"
       ],
       "passThroughEnv": [
         "AUTH_SECRET",
