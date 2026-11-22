@@ -26,9 +26,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const returnUrl: URL;
-
-  returnUrl = new URL(configuredReturnUrl);
+  const returnUrl: URL = new URL(configuredReturnUrl);
 
   const origin = request.headers.get("origin");
 
