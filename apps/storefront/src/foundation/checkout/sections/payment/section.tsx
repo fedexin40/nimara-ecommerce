@@ -33,6 +33,7 @@ export const CheckoutPaymentSection = ({
       isComplete={false}
       step="payment"
       title={t("payment.title")}
+      subtitle="(Último paso)"
       isOpen={isOpen}
       disabled={disabled}
     >

@@ -33,6 +33,7 @@ export const CheckoutDeliveryMethodSection = ({
       isComplete={checkout.deliveryMethod !== null}
       step="delivery-method"
       title={t("delivery-method.title")}
+      subtitle="(Tercer paso)"
       isOpen={isOpen}
       disabled={disabled}
       collapsedSummary={collapsedSummary ?? defaultSummary}

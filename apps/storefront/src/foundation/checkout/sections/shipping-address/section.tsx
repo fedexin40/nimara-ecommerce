@@ -25,6 +25,7 @@ export const CheckoutShippingAddressSection = ({
       isComplete={checkout.shippingAddress !== null}
       step="shipping-address"
       title={t("shipping-address.title")}
+      subtitle="(Segundo paso)"
       isOpen={isOpen}
       collapsedSummary={
         checkout.shippingAddress && formattedShippingAddress ? (

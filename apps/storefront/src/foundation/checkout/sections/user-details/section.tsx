@@ -22,6 +22,7 @@ export const CheckoutUserDetailsSection = ({
       isComplete={checkout.email !== null}
       step="user-details"
       title={t("user-details.title")}
+      subtitle="(Primer paso)"
       isOpen={isOpen}
       collapsedSummary={
         checkout.email ? (

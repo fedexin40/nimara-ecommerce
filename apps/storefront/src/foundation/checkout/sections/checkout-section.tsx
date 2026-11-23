@@ -18,11 +18,13 @@ interface Props {
   isOpen: boolean;
   step: CheckoutStep;
   title: string;
+  subtitle?: string;
 }
 
 export const CheckoutSection = ({
   step,
   title,
+  subtitle,
   children,
   isOpen,
   isComplete,
@@ -42,13 +44,22 @@ export const CheckoutSection = ({
         })}
       >
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <h2
-            className={cn("text-xl tracking-tight", {
-              "text-muted-foreground": disabled,
-            })}
-          >
-            {title}
-          </h2>
+          <div className="flex flex-col">
+            <h2
+              className={cn("text-xl tracking-tight", {
+                "text-muted-foreground": disabled,
+              })}
+            >
+              {title}
+            </h2>
+            <div
+                className={cn("text-sm tracking-tight", {
+                  "text-muted-foreground": disabled,
+              })}
+            >
+              {subtitle}
+            </div>
+          </div>
           <CheckCircle2
             className={cn(
               "h-5 w-5",
