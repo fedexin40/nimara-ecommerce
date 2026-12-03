@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  loadStripe,
   type StripeExpressCheckoutElement,
   type StripeExpressCheckoutElementConfirmEvent,
 } from "@stripe/stripe-js";
@@ -9,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { QUERY_PARAMS as PAYMENT_QUERY_PARAMS } from "@nimara/infrastructure/payment/consts";
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY!);
+import { getStripe } from "@/stripe/stripePreload";
 
 type ExpressCheckoutProps = {
   amount: number;
@@ -137,7 +136,7 @@ export function ExpressCheckout({
 
     async function initialize() {
       try {
-        const stripe = await stripePromise;
+        const stripe = await getStripe();
 
         if (cancelled) {
           return;
@@ -296,14 +295,14 @@ export function ExpressCheckout({
 
             if (cancelled || controller.signal.aborted) {
               event.reject();
-              
-return;
+
+              return;
             }
 
             if (!data.shipping_methods?.length) {
               event.reject();
-              
-return;
+
+              return;
             }
 
             quotationId = data.quotation_id;
@@ -353,8 +352,8 @@ return;
 
           if (!rate) {
             event.reject();
-            
-return;
+
+            return;
           }
 
           updateAmount(rate.amount);
