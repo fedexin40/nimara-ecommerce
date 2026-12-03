@@ -532,9 +532,7 @@ export const CheckoutPayment = ({
                           className="mt-4 w-full rounded-sm bg-[#00B1EA] px-4 py-3 font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 md:w-3/4 lg:w-1/2"
                           disabled={isProcessing || isCountryChanging}
                         >
-                          {isProcessing
-                            ? "Abriendo Mercado Pago…"
-                            : "Pagar con Mercado Pago"}
+                          Pagar con Mercado Pago
                         </button>
                       </>
                     )}

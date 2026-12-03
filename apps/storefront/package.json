@@ -28,6 +28,7 @@
     "@paypal/react-paypal-js": "10.1.0",
     "@sentry/nextjs": "^10.43.0",
     "@sentry/types": "^10.43.0",
+    "@stripe/stripe-js": "8.9.0",
     "@ucp-js/sdk": "0.1.0",
     "@uidotdev/usehooks": "2.4.1",
     "@vercel/analytics": "2.0.1",

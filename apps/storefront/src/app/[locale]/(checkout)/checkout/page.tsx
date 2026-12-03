@@ -4,6 +4,14 @@ import { type Locale } from "next-intl";
 import { type AllCountryCode } from "@nimara/domain/consts";
 import { type AppErrorCode } from "@nimara/domain/objects/Error";
 import { redirect } from "@nimara/i18n/routing";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@nimara/ui/components/card";
 
 import {
   MARKETPLACE_DEFAULT_VENDOR_DISPLAY_NAME,
@@ -26,8 +34,10 @@ import {
   resolveCheckoutStep,
 } from "@/foundation/checkout";
 import * as foundationActions from "@/foundation/checkout";
+import { ExpressCheckout } from "@/foundation/checkout/sections/payment/express-checkout";
 import { getCheckoutPaymentSectionData } from "@/foundation/checkout/sections/payment/server";
 import { paths, QUERY_PARAMS } from "@/foundation/routing/paths";
+import { getStoreUrl } from "@/foundation/server";
 import { getServiceRegistry } from "@/services/registry";
 import { getAccessToken } from "@/services/tokens";
 
@@ -47,16 +57,23 @@ export const metadata: Metadata = {
 export default async function Page(props: PageProps) {
   const isMarketplaceEnabled = clientEnvs.NEXT_PUBLIC_MARKETPLACE_ENABLED;
 
-  const [{ locale }, searchParams, checkoutData, accessToken, services] =
-    await Promise.all([
-      props.params,
-      props.searchParams,
-      isMarketplaceEnabled
-        ? getMarketplaceCheckoutsOrRedirect()
-        : getCheckoutOrRedirect(),
-      getAccessToken(),
-      getServiceRegistry(),
-    ]);
+  const [
+    { locale },
+    searchParams,
+    checkoutData,
+    accessToken,
+    services,
+    storeUrl,
+  ] = await Promise.all([
+    props.params,
+    props.searchParams,
+    isMarketplaceEnabled
+      ? getMarketplaceCheckoutsOrRedirect()
+      : getCheckoutOrRedirect(),
+    getAccessToken(),
+    getServiceRegistry(),
+    getStoreUrl(),
+  ]);
 
   const marketplaceCheckouts = Array.isArray(checkoutData)
     ? checkoutData
@@ -146,6 +163,29 @@ export default async function Page(props: PageProps) {
         />
       }
     >
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <CardTitle>Pago Express</CardTitle>
+          <CardDescription>
+            Paga rápido con Google Pay, Apple Pay o Link.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <ExpressCheckout
+            checkoutId={primaryCheckout.id}
+            amount={
+              primaryCheckout.totalPrice.gross.amount -
+              primaryCheckout.shippingPrice.gross.amount
+            }
+            currency={primaryCheckout.subtotalPrice.gross.currency}
+          />
+        </CardContent>
+
+        <CardFooter>
+          Continua a la siguiente sección si no quieres usar Pago express
+        </CardFooter>
+      </Card>
       <CheckoutSections
         step={currentStep}
         checkout={primaryCheckout}
