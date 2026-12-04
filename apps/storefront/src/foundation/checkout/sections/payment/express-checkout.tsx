@@ -172,7 +172,7 @@ export function ExpressCheckout({
           paymentMethods: {
             applePay: "always",
             googlePay: "always",
-            link: "auto",
+            link: "never",
           },
 
           buttonHeight: 44,

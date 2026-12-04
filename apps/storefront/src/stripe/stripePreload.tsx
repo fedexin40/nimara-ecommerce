@@ -16,8 +16,24 @@ function preloadConnections() {
       href: "https://api.stripe.com",
     },
     {
+      rel: "preconnect",
+      href: "https://merchant-ui-api.stripe.com",
+    },
+    {
+      rel: "preconnect",
+      href: "https://b.stripecdn.com",
+    },
+    {
       rel: "dns-prefetch",
       href: "https://m.stripe.network",
+    },
+    {
+      rel: "dns-prefetch",
+      href: "https://m.stripe.com",
+    },
+    {
+      rel: "dns-prefetch",
+      href: "https://r.stripe.com",
     },
   ];
 
