@@ -1,8 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  type ReactNode,
   useEffect,
   useOptimistic,
   useRef,
@@ -11,6 +12,7 @@ import {
 } from "react";
 
 import { type Cart } from "@nimara/domain/objects/Cart";
+import { type Checkout } from "@nimara/domain/objects/Checkout";
 import type { AsyncResult } from "@nimara/domain/objects/Result";
 import { type User } from "@nimara/domain/objects/User";
 import { EmptyCart } from "@nimara/features/cart/shared/components/empty-cart";
@@ -23,12 +25,19 @@ import { Button } from "@nimara/ui/components/button";
 import { useToast } from "@nimara/ui/hooks";
 import { cn } from "@nimara/ui/lib/utils";
 
+import type { CartPromoCodeAction } from "../types";
+
 const tracking = getTrackingService();
 
 const QUANTITY_REQUEST_DELAY_MS = 500;
+const FREE_SHIPPING_THRESHOLD = 1500;
 
 export interface CartDetailsProps {
   cart: Cart;
+  checkout?: Checkout;
+  addPromoCodeAction?: CartPromoCodeAction;
+  removePromoCodeAction?: CartPromoCodeAction;
+  expressCheckout?: ReactNode;
   isMarketplaceEnabled?: boolean;
   lineCheckoutIdMap?: Record<string, string>;
   onCartUpdate: (cartId: string) => Promise<void>;
@@ -52,6 +61,10 @@ export interface CartDetailsProps {
 
 export const CartDetails = ({
   cart,
+  checkout,
+  addPromoCodeAction,
+  removePromoCodeAction,
+  expressCheckout,
   isMarketplaceEnabled,
   user,
   vendorIdNames,
@@ -62,6 +75,7 @@ export const CartDetails = ({
   paths,
 }: CartDetailsProps) => {
   const t = useTranslations();
+  const router = useRouter();
   const { toast } = useToast();
   const params = useSearchParams();
   const redirectReason = params.get("redirectReason") as
@@ -73,7 +87,7 @@ export const CartDetails = ({
     cart,
     applyOptimisticCartAction,
   );
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const requestedQuantities = useRef(new Map<string, number>());
   const { applyCountDelta } = useCartCount();
 
@@ -93,12 +107,24 @@ export const CartDetails = ({
     }
   };
 
+  // Actualizar el carrito y los importes de Express Checkout.
+  const refreshCart = async (checkoutId: string) => {
+    await onCartUpdate(checkoutId);
+
+    if (checkout) {
+      startTransition(() => {
+        router.refresh();
+      });
+    }
+  };
+
   const isCartValid = ![
     ...cart.problems.insufficientStock,
     ...cart.problems.variantNotAvailable,
   ].length;
 
-  const isDisabled = isMutating || !isCartValid;
+  const isDisabled = isMutating || isPending || !isCartValid;
+
   const resolveCheckoutIdForLine = (lineId: string): string =>
     lineCheckoutIdMap?.[lineId] ?? cart.id;
 
@@ -170,7 +196,7 @@ export const CartDetails = ({
         }
       }
 
-      await onCartUpdate(checkoutId);
+      await refreshCart(checkoutId);
     });
   };
 
@@ -203,8 +229,29 @@ export const CartDetails = ({
         void tracking.trackRemoveFromCart({ line: deletedLine });
       }
 
-      await onCartUpdate(checkoutId);
+      await refreshCart(checkoutId);
     });
+  };
+
+  // Aplicar o eliminar códigos de descuento utilizando
+  // las acciones originales de Nimara.
+  const handlePromoCode = async (
+    action: CartPromoCodeAction,
+    params: Parameters<CartPromoCodeAction>[0],
+  ) => {
+    beginRequest();
+
+    try {
+      const result = await action(params);
+
+      if (result.ok && result.data.success) {
+        await refreshCart(params.checkoutId);
+      }
+
+      return result;
+    } finally {
+      endRequest();
+    }
   };
 
   useEffect(() => {
@@ -222,12 +269,39 @@ export const CartDetails = ({
     }
   }, [redirectReason, cart.id, toast, t, onCartUpdate]);
 
+  // Calcular el total con descuentos aplicados,
+  // pero sin incluir el costo de envío.
+  const totalWithoutShipping = checkout
+    ? {
+        ...checkout.totalPrice.gross,
+        amount:
+          checkout.totalPrice.gross.amount -
+          checkout.shippingPrice.gross.amount,
+      }
+    : null;
+
+  // Calcular cuánto falta para alcanzar el envío gratis.
+  // Usar el total con descuentos, sin incluir el costo de envío.
+  // Calcular cuánto falta para alcanzar el envío gratis.
+  // Usar el total con descuentos, sin incluir el costo de envío.
+  const remainingForFreeShipping =
+    !isMarketplaceEnabled &&
+    checkout?.isShippingRequired &&
+    totalWithoutShipping &&
+    String(totalWithoutShipping.currency) === "MXN"
+      ? Math.max(
+          0,
+          Math.round(FREE_SHIPPING_THRESHOLD * 100) -
+            Math.round(totalWithoutShipping.amount * 100),
+        ) / 100
+      : null;
+
   if (!optimisticCart.lines.length) {
     return <EmptyCart paths={{ home: paths.home }} />;
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <ShoppingBag>
         <ShoppingBag.Header />
         <ShoppingBag.Lines
@@ -240,13 +314,93 @@ export const CartDetails = ({
         />
 
         <hr className="border-stone-200" />
+        {/* Formulario original de descuentos de Nimara */}
+        {!isMarketplaceEnabled && checkout && (
+          <ShoppingBag.DiscountCode
+            checkout={checkout}
+            addPromoCodeAction={
+              addPromoCodeAction
+                ? (params) => handlePromoCode(addPromoCodeAction, params)
+                : undefined
+            }
+            removePromoCodeAction={
+              removePromoCodeAction
+                ? (params) => handlePromoCode(removePromoCodeAction, params)
+                : undefined
+            }
+          />
+        )}
 
         <ShoppingBag.Pricing>
-          <ShoppingBag.Subtotal price={optimisticCart.subtotal} />
+          <ShoppingBag.Subtotal
+            price={
+              checkout?.subtotalPrice.gross ??
+              optimisticCart.subtotal
+            }
+          />
+
+          {/* Descuento aplicado */}
+          {!!checkout?.discount?.amount && (
+            <ShoppingBag.Discount discount={checkout.discount} />
+          )}
+
+          {/* Envío: importe restante para alcanzar el envío gratis */}
+          {remainingForFreeShipping !== null && (
+            <div
+              className="flex items-baseline justify-between gap-4 text-sm"
+              aria-live="polite"
+            >
+              <span>Envío</span>
+
+              {remainingForFreeShipping > 0 ? (
+                <span className="text-right text-muted-foreground">
+                  Te faltan{" "}
+                  <span className="font-medium">
+                    {new Intl.NumberFormat("es-MX", {
+                      style: "currency",
+                      currency: "MXN",
+                    }).format(remainingForFreeShipping)}
+                  </span>{" "}
+                  para el envío gratis
+                </span>
+              ) : (
+                <span className="text-right font-medium text-emerald-700 dark:text-emerald-400">
+                  Gratis
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Total sin costo de envío */}
+          {totalWithoutShipping && (
+            <ShoppingBag.Total price={totalWithoutShipping} />
+          )}
         </ShoppingBag.Pricing>
       </ShoppingBag>
-      <div className="w-full text-center">
-        <Button asChild size="lg" disabled={isDisabled} loading={isMutating}>
+
+      <div className="mx-auto w-full max-w-md text-center">
+        {/* Express Checkout */}
+        {expressCheckout && (
+          <div className="mb-4 space-y-4">
+            <div
+              inert={isDisabled || isPending}
+              className={cn("w-full", {
+                "pointer-events-none opacity-50":
+                  isDisabled || isPending,
+              })}
+            >
+              {expressCheckout}
+            </div>
+          </div>
+        )}
+
+        <Button
+          asChild
+          size="lg"
+          disabled={isDisabled}
+          loading={isMutating}
+          className="h-[48px] w-full"
+        >
           <LocalizedLink
             href={!!user ? paths.checkout : paths.checkoutSignIn}
             className={cn({

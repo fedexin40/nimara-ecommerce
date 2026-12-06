@@ -1,3 +1,4 @@
+import { type Checkout } from "@nimara/domain/objects/Checkout";
 import {
   generateStandardCartMetadata,
   StandardCartView,
@@ -6,11 +7,16 @@ import { redirect } from "@nimara/i18n/routing";
 
 import { clientEnvs } from "@/envs/client";
 import { getCheckoutId, revalidateCart } from "@/features/checkout/server";
+import {
+  addPromoCodeAction,
+  removePromoCodeAction,
+} from "@/foundation/checkout/actions/promo-code";
 import { getCurrentRegion } from "@/foundation/regions";
 import { paths } from "@/foundation/routing/paths";
 import { storefrontLogger } from "@/services/logging";
 import { getServiceRegistry } from "@/services/registry";
 import { getAccessToken } from "@/services/tokens";
+import { ExpressCheckoutCart } from "@/stripe/express-checkout-provider";
 
 import {
   deleteLineAction,
@@ -54,6 +60,12 @@ export default async function Page(props: any) {
 
   const checkoutId = await getCheckoutId();
 
+  let expressAmount = 0;
+  let expressCurrency = "MXN";
+
+  // Conservar el checkout para reutilizarlo en CartDetails.
+  let checkout: Checkout | undefined;
+
   if (checkoutId) {
     const checkoutService = await services.getCheckoutService();
     const resultCheckout = await checkoutService.checkoutGet({
@@ -71,6 +83,15 @@ export default async function Page(props: any) {
         locale: region.language.locale,
       });
     }
+
+    if (resultCheckout.ok) {
+      checkout = resultCheckout.data.checkout;
+
+      expressAmount =
+        checkout.totalPrice.gross.amount - checkout.shippingPrice.gross.amount;
+
+      expressCurrency = checkout.totalPrice.gross.currency;
+    }
   }
 
   return (
@@ -78,6 +99,18 @@ export default async function Page(props: any) {
       {...sharedProps}
       onLineDelete={deleteLineAction}
       checkoutId={checkoutId}
+      checkout={checkout}
+      addPromoCodeAction={addPromoCodeAction}
+      removePromoCodeAction={removePromoCodeAction}
+      renderExpressCheckout={() =>
+        checkoutId && expressAmount > 0 ? (
+          <ExpressCheckoutCart
+            checkoutId={checkoutId}
+            amount={expressAmount}
+            currency={expressCurrency}
+          />
+        ) : null
+      }
     />
   );
 }

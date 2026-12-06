@@ -4,6 +4,10 @@ import type { AsyncResult } from "@nimara/domain/objects/Result";
 import type { Logger } from "@nimara/foundation/logging/types";
 import type { Region } from "@nimara/foundation/regions/types";
 import type { ServiceRegistry } from "@nimara/infrastructure/types";
+import type { ReactNode } from "react";
+import type { Cart } from "@nimara/domain/objects/Cart";
+import type { Checkout } from "@nimara/domain/objects/Checkout";
+import type { Result } from "@nimara/domain/objects/Result";
 
 /**
  * Type definition for the properties of the cart view and metadata, as it shares common parameters.
@@ -34,4 +38,13 @@ export interface CartViewProps {
   region: Region;
   searchParams: Promise<Record<string, string>>;
   services: ServiceRegistry;
+  renderExpressCheckout?: (cart: Cart) => ReactNode;
+  checkout?: Checkout;
+  addPromoCodeAction?: CartPromoCodeAction;
+  removePromoCodeAction?: CartPromoCodeAction;
 }
+
+export type CartPromoCodeAction = (params: {
+  checkoutId: string;
+  promoCode: string;
+}) => Promise<Result<{ success: boolean }>>;

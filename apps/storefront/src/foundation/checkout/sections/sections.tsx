@@ -5,14 +5,7 @@ import { useEffect } from "react";
 import { type Checkout } from "@nimara/domain/objects/Checkout";
 import { type User } from "@nimara/domain/objects/User";
 import { useRouter } from "@nimara/i18n/routing";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@nimara/ui/components/card";
+import { Card } from "@nimara/ui/components/card";
 import { Separator } from "@nimara/ui/components/separator";
 
 import { clientEnvs } from "@/envs/client";
@@ -122,9 +115,6 @@ export const CheckoutSections = ({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle>Pago Tradicional</CardTitle>
-      </CardHeader>
       <CheckoutUserDetailsSection
         checkout={checkoutForSections}
         isOpen={step === "user-details"}

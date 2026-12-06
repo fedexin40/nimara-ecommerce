@@ -6,6 +6,7 @@ import { Footer } from "@/features/footer";
 import { Header } from "@/features/header";
 import { getCurrentRegion } from "@/foundation/regions";
 import { getServiceRegistry } from "@/services/registry";
+import { ExpressCheckoutProvider } from "@/stripe/express-checkout-provider";
 
 import { Navigation } from "./_components/navigation";
 
@@ -36,7 +37,7 @@ export default async function Layout({ children }: LayoutProps<"/[locale]">) {
         <Navigation menu={resultMenu.data?.menu} />
       </div>
       <main className="container flex h-screen flex-1 items-stretch">
-        {children}
+        <ExpressCheckoutProvider>{children}</ExpressCheckoutProvider>
       </main>
       <Footer />
     </CartCountProvider>

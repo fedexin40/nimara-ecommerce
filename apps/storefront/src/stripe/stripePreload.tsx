@@ -7,6 +7,7 @@ let stripePromise: Promise<Stripe | null> | null = null;
 
 function preloadConnections() {
   const connections = [
+    // Stripe
     {
       rel: "preconnect",
       href: "https://js.stripe.com",
@@ -23,6 +24,14 @@ function preloadConnections() {
       rel: "preconnect",
       href: "https://b.stripecdn.com",
     },
+
+    // Google Pay
+    {
+      rel: "preconnect",
+      href: "https://pay.google.com",
+    },
+
+    // Stripe telemetry
     {
       rel: "dns-prefetch",
       href: "https://m.stripe.network",
@@ -34,6 +43,16 @@ function preloadConnections() {
     {
       rel: "dns-prefetch",
       href: "https://r.stripe.com",
+    },
+
+    // hCaptcha
+    {
+      rel: "dns-prefetch",
+      href: "https://api.hcaptcha.com",
+    },
+    {
+      rel: "dns-prefetch",
+      href: "https://newassets.hcaptcha.com",
     },
   ];
 
@@ -78,7 +97,9 @@ export function StripePreload() {
 
     const schedulePreload = () => {
       if ("requestIdleCallback" in window) {
-        const id = window.requestIdleCallback(preload);
+        const id = window.requestIdleCallback(preload, {
+          timeout: 1500,
+        });
 
         cleanup = () => window.cancelIdleCallback(id);
       } else {

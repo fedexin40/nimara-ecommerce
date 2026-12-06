@@ -26,6 +26,10 @@ export const StandardCartView = async (props: CartViewProps) => {
     onLineDelete,
     region,
     logger,
+    renderExpressCheckout,
+    checkout, // Nuevo
+    addPromoCodeAction, // Nuevo
+    removePromoCodeAction, // Nuevo
   } = props;
 
   return (
@@ -42,6 +46,10 @@ export const StandardCartView = async (props: CartViewProps) => {
             <CartDetails
               cart={cart}
               user={user}
+              expressCheckout={renderExpressCheckout?.(cart)}
+              checkout={checkout} // Nuevo
+              addPromoCodeAction={addPromoCodeAction} // Nuevo
+              removePromoCodeAction={removePromoCodeAction} // Nuevo
               onLineQuantityChange={onLineQuantityChange}
               onLineDelete={onLineDelete}
               onCartUpdate={onCartUpdate}
