@@ -354,14 +354,14 @@ export const CartDetails = ({
 
               {remainingForFreeShipping > 0 ? (
                 <span className="text-right text-muted-foreground">
-                  Te faltan{" "}
+                  Faltan{" "}
                   <span className="font-medium">
                     {new Intl.NumberFormat("es-MX", {
                       style: "currency",
                       currency: "MXN",
                     }).format(remainingForFreeShipping)}
                   </span>{" "}
-                  para el envío gratis
+                  para envío gratis
                 </span>
               ) : (
                 <span className="text-right font-medium text-emerald-700 dark:text-emerald-400">
