@@ -371,10 +371,6 @@ export const CartDetails = ({
             </div>
           )}
 
-          {/* Total sin costo de envío */}
-          {totalWithoutShipping && (
-            <ShoppingBag.Total price={totalWithoutShipping} />
-          )}
         </ShoppingBag.Pricing>
       </ShoppingBag>
 

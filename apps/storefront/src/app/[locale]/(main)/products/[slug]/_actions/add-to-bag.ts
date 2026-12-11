@@ -34,7 +34,7 @@ export const addToBagAction = async ({
   const cartId = await getCheckoutId(clientProductVendorId);
 
   // Call the pure function with services and context
-  const result = await addToBag(
+  let result = await addToBag(
     services,
     { variantId, quantity, clientProductVendorId },
     {
@@ -47,6 +47,70 @@ export const addToBagAction = async ({
     },
   );
 
+  // Check whether the existing checkout is no longer available
+  if (!result.ok && cartId) {
+    let checkoutNotFound = result.errors.some(
+      (error) =>
+        error.code === "CART_NOT_FOUND_ERROR" ||
+        error.code === "CHECKOUT_NOT_FOUND_ERROR",
+    );
+
+    // Verify that the checkout exists if a generic error is returned
+    if (
+      !checkoutNotFound &&
+      result.errors.some(
+        (error) =>
+          error.code === "CART_LINES_ADD_ERROR" || error.code === "HTTP_ERROR",
+      )
+    ) {
+      const cartService = await services.getCartService();
+
+      const cartResult = await cartService.cartGet({
+        cartId,
+        countryCode: region.market.countryCode,
+        languageCode: region.language.code,
+        options: {
+          cache: "no-store",
+        },
+      });
+
+      checkoutNotFound =
+        !cartResult.ok &&
+        cartResult.errors.some(
+          (error) =>
+            error.code === "CART_NOT_FOUND_ERROR" ||
+            error.code === "CHECKOUT_NOT_FOUND_ERROR",
+        );
+    }
+
+    // Retry without the previous checkout ID if it no longer exists
+    if (checkoutNotFound) {
+      storefrontLogger.warning(
+        "Checkout no longer exists. Creating a new checkout.",
+        {
+          cartId,
+          variantId,
+          quantity,
+        },
+      );
+
+      revalidateTag(`CHECKOUT:${cartId}`, { expire: 0 });
+
+      result = await addToBag(
+        services,
+        { variantId, quantity, clientProductVendorId },
+        {
+          region,
+          cartId: null,
+          accessToken: accessToken ?? null,
+          cacheTTL: {
+            cart: services.config.cacheTTL.cart,
+          },
+        },
+      );
+    }
+  }
+
   // Handle Next.js-specific side effects (cookies, revalidation)
   if (result.ok) {
     // Save the cartId in the cookie for future requests
@@ -55,7 +119,15 @@ export const addToBagAction = async ({
       vendorKey: clientProductVendorId,
     });
 
-    revalidateTag(`CHECKOUT:${cartId ?? result.data.cartId}`, "max");
+    revalidateTag(`CHECKOUT:${cartId ?? result.data.cartId}`, {
+      expire: 0,
+    });
+
+    // Revalidate the new checkout if the previous one was replaced
+    if (cartId && cartId !== result.data.cartId) {
+      revalidateTag(`CHECKOUT:${result.data.cartId}`, { expire: 0 });
+    }
+
     await revalidateLocalizedPath(paths.cart.asPath());
 
     return result;

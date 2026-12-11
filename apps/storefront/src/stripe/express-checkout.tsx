@@ -182,11 +182,13 @@ export function ExpressCheckout({
 
   // Precarga después de window.load. Si el carrito abre antes, inicia enseguida.
   useEffect(() => {
-    if (started) {return;}
+    if (started) {
+      return;
+    }
     if (visible && validCart(latest.current)) {
       setStarted(true);
-      
-return;
+
+      return;
     }
     let cleanup: (() => void) | undefined;
     const schedule = () => {
@@ -203,10 +205,13 @@ return;
       }
     };
 
-    if (document.readyState === "complete") {schedule();}
-    else {window.addEventListener("load", schedule, { once: true });}
-    
-return () => {
+    if (document.readyState === "complete") {
+      schedule();
+    } else {
+      window.addEventListener("load", schedule, { once: true });
+    }
+
+    return () => {
       window.removeEventListener("load", schedule);
       cleanup?.();
     };
@@ -215,7 +220,9 @@ return () => {
   const stripeCurrency = currency.toLowerCase();
 
   useEffect(() => {
-    if (!started) {return;}
+    if (!started) {
+      return;
+    }
     let cancelled = false;
     let processing = false;
     let expressCheckout: StripeExpressCheckoutElement | undefined;
@@ -262,8 +269,12 @@ return () => {
       try {
         const stripe = await getStripe();
 
-        if (cancelled) {return;}
-        if (!stripe || !containerRef.current) {throw new Error("No fue posible inicializar Stripe.");}
+        if (cancelled) {
+          return;
+        }
+        if (!stripe || !containerRef.current) {
+          throw new Error("No fue posible inicializar Stripe.");
+        }
         const initial = latest.current;
 
         currentAmount = validCart(initial) ? initial.amount : INITIAL_AMOUNT;
@@ -303,14 +314,16 @@ return () => {
         function updateElements(
           options: StripeElementsUpdateOptions,
         ): Promise<void> {
-          if (cancelled || failed || updating) {return Promise.reject(
+          if (cancelled || failed || updating) {
+            return Promise.reject(
               new Error(
                 "Stripe no está disponible para actualizar el importe.",
               ),
-            );}
+            );
+          }
           updating = true;
-          
-return new Promise<void>((resolve, reject) => {
+
+          return new Promise<void>((resolve, reject) => {
             const clear = () => {
               clearTimeout(timer);
               finishUpdate = undefined;
@@ -362,7 +375,9 @@ return new Promise<void>((resolve, reject) => {
             activeCart ||
             processing ||
             updating
-          ) {return;}
+          ) {
+            return;
+          }
           const target = latest.current;
           const targetAmount = validCart(target)
             ? target.amount
@@ -374,8 +389,8 @@ return new Promise<void>((resolve, reject) => {
           ) {
             synchronized = target;
             setSynced(target);
-            
-return;
+
+            return;
           }
           synchronized = null;
           setSynced(null);
@@ -388,13 +403,17 @@ return;
                 ? { appearance: appearance(target.isDark) }
                 : {}),
             });
-            if (cancelled) {return;}
+            if (cancelled) {
+              return;
+            }
             currentAmount = targetAmount;
             appliedTheme = target.isDark;
             // Si el carrito cambió mientras Stripe actualizaba, sincroniza el más reciente.
             void syncCart();
           } catch (err) {
-            if (!cancelled) {console.error("Stripe update error:", err);}
+            if (!cancelled) {
+              console.error("Stripe update error:", err);
+            }
           }
         }
         syncRef.current = () => {
@@ -412,13 +431,17 @@ return;
         ) {
           const nextAmount = snapshot.amount + shippingAmount;
 
-          if (!Number.isSafeInteger(nextAmount) || nextAmount <= 0) {throw new Error("Importe inválido.");}
+          if (!Number.isSafeInteger(nextAmount) || nextAmount <= 0) {
+            throw new Error("Importe inválido.");
+          }
           if (nextAmount !== currentAmount) {
             await updateElements({ amount: nextAmount });
             currentAmount = nextAmount;
           }
           if (!walletCartIsCurrent(snapshot)) {
-            if (!activeCart) {void syncCart();}
+            if (!activeCart) {
+              void syncCart();
+            }
             throw new Error("El carrito cambió durante el pago.");
           }
         }
@@ -442,7 +465,9 @@ return;
         }
 
         expressCheckout.on("ready", (event) => {
-          if (cancelled) {return;}
+          if (cancelled) {
+            return;
+          }
           ready = true;
           setIsAvailable(
             Boolean(
@@ -454,7 +479,9 @@ return;
         });
 
         expressCheckout.on("loaderror", (event) => {
-          if (cancelled) {return;}
+          if (cancelled) {
+            return;
+          }
           failed = true;
           console.error("Stripe load error:", event);
           setIsReady(true);
@@ -477,8 +504,8 @@ return;
             currentAmount !== snapshot.amount
           ) {
             event.reject();
-            
-return;
+
+            return;
           }
           setError(null);
           resetShipping();
@@ -494,8 +521,8 @@ return;
 
           if (!snapshot || !walletCartIsCurrent(snapshot) || processing) {
             event.reject();
-            
-return;
+
+            return;
           }
           resetShipping();
           const controller = new AbortController();
@@ -524,8 +551,8 @@ return;
               !data.shipping_methods?.length
             ) {
               event.reject();
-              
-return;
+
+              return;
             }
             const rates = data.shipping_methods.map((method) => ({
               id: method.id,
@@ -544,14 +571,16 @@ return;
               rates.some(
                 (rate) => !Number.isSafeInteger(rate.amount) || rate.amount < 0,
               )
-            ) {throw new Error("Cotización inválida.");}
+            ) {
+              throw new Error("Cotización inválida.");
+            }
             const defaultRate = rates[0];
 
             await updateShippingAmount(snapshot, defaultRate.amount);
             if (controller.signal.aborted || !walletCartIsCurrent(snapshot)) {
               event.reject();
-              
-return;
+
+              return;
             }
             quotationId = data.quotation_id;
             shippingRates = rates;
@@ -560,7 +589,9 @@ return;
               lineItems: getLineItems(snapshot, defaultRate.amount),
             });
           } catch (err) {
-            if (!controller.signal.aborted) {console.error("Shipping error:", err);}
+            if (!controller.signal.aborted) {
+              console.error("Shipping error:", err);
+            }
             event.reject();
           }
         });
@@ -579,8 +610,8 @@ return;
             processing
           ) {
             event.reject();
-            
-return;
+
+            return;
           }
           try {
             await updateShippingAmount(snapshot, rate.amount);
@@ -591,7 +622,9 @@ return;
         });
 
         expressCheckout.on("cancel", () => {
-          if (!processing) {closeWallet();}
+          if (!processing) {
+            closeWallet();
+          }
         });
 
         expressCheckout.on("confirm", async (event) => {
@@ -605,9 +638,11 @@ return;
             !walletCartIsCurrent(snapshot)
           ) {
             event.paymentFailed({ reason: "fail" });
-            if (!processing) {closeWallet();}
-            
-return;
+            if (!processing) {
+              closeWallet();
+            }
+
+            return;
           }
           processing = true;
           setIsProcessing(true);
@@ -618,14 +653,22 @@ return;
             );
             const quote = quotationId;
 
-            if (!event.shippingAddress || !shippingRate || !quote) {throw new Error("La información de envío está incompleta.");}
+            if (!event.shippingAddress || !shippingRate || !quote) {
+              throw new Error("La información de envío está incompleta.");
+            }
             const expectedAmount = snapshot.amount + shippingRate.amount;
 
-            if (currentAmount !== expectedAmount) {throw new Error("El total de la compra ha cambiado.");}
+            if (currentAmount !== expectedAmount) {
+              throw new Error("El total de la compra ha cambiado.");
+            }
             const { error: submitError } = await elements.submit();
 
-            if (submitError) {throw new Error(submitError.message);}
-            if (!walletCartIsCurrent(snapshot) || quotationId !== quote) {throw new Error("El carrito ha cambiado. Intenta nuevamente.");}
+            if (submitError) {
+              throw new Error(submitError.message);
+            }
+            if (!walletCartIsCurrent(snapshot) || quotationId !== quote) {
+              throw new Error("El carrito ha cambiado. Intenta nuevamente.");
+            }
             const payment = await postJson<InitializePaymentResponse>(
               "/api/checkout/confirm-checkout-express",
               {
@@ -651,8 +694,12 @@ return;
                 "El total de la compra ha cambiado. Actualiza tu carrito e intenta nuevamente.",
               );
             }
-            if (!payment.clientSecret || !payment.transactionId) {throw new Error("No se pudo inicializar el pago.");}
-            if (!walletCartIsCurrent(snapshot) || quotationId !== quote) {throw new Error("El carrito ha cambiado. Intenta nuevamente.");}
+            if (!payment.clientSecret || !payment.transactionId) {
+              throw new Error("No se pudo inicializar el pago.");
+            }
+            if (!walletCartIsCurrent(snapshot) || quotationId !== quote) {
+              throw new Error("El carrito ha cambiado. Intenta nuevamente.");
+            }
             const confirmationUrl = new URL(
               "/payment/confirmation",
               window.location.origin,
@@ -668,14 +715,18 @@ return;
               confirmParams: { return_url: confirmationUrl.toString() },
             });
 
-            if (paymentError) {throw new Error(paymentError.message);}
+            if (paymentError) {
+              throw new Error(paymentError.message);
+            }
           } catch (err) {
             console.error("Express Checkout error:", err);
-            if (!cancelled) {setError(
+            if (!cancelled) {
+              setError(
                 err instanceof Error
                   ? err.message
                   : "No fue posible procesar el pago.",
-              );}
+              );
+            }
             event.paymentFailed({ reason: "fail" });
           } finally {
             processing = false;
@@ -697,8 +748,8 @@ return;
       }
     }
     void initialize();
-    
-return () => {
+
+    return () => {
       cancelled = true;
       syncRef.current = null;
       resetShipping();
