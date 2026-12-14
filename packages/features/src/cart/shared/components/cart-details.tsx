@@ -31,7 +31,7 @@ const tracking = getTrackingService();
 
 const QUANTITY_REQUEST_DELAY_MS = 500;
 
-const FREE_SHIPPING_THRESHOLD = process.env.FREE_SHIPPING_THRESHOLD ?? 950;
+const FREE_SHIPPING_THRESHOLD = Number(process.env.FREE_SHIPPING_THRESHOLD ?? 950)
 
 export interface CartDetailsProps {
   cart: Cart;
