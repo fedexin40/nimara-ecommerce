@@ -368,7 +368,7 @@ export const CartDetails = ({
                   para envío gratis
                 </span>
               ) : (
-                <span className="text-right font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="text-right font-bold text-foreground">
                   Gratis
                 </span>
               )}
