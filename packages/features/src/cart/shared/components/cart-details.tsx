@@ -276,8 +276,11 @@ export const CartDetails = ({
     ? {
         ...checkout.totalPrice.gross,
         amount:
-          checkout.totalPrice.gross.amount -
-          checkout.shippingPrice.gross.amount,
+          Math.max(
+            0,
+            Math.round(checkout.totalPrice.gross.amount * 100) -
+              Math.round(checkout.shippingPrice.gross.amount * 100),
+          ) / 100,
       }
     : null;
 
@@ -372,6 +375,31 @@ export const CartDetails = ({
             </div>
           )}
 
+          {/* Total después de descuentos, sin incluir el envío */}
+          {!isMarketplaceEnabled && totalWithoutShipping && (
+            <>
+              <hr className="my-2 border-stone-200" />
+
+              <div
+                className="flex items-baseline justify-between gap-4 text-sm font-semibold"
+                aria-live="polite"
+              >
+                <span>
+                  {remainingForFreeShipping === 0 ||
+                  checkout?.isShippingRequired === false
+                    ? "Total"
+                    : "Total antes de envío"}
+                </span>
+
+                <span className="whitespace-nowrap text-right">
+                  {new Intl.NumberFormat("es-MX", {
+                    style: "currency",
+                    currency: String(totalWithoutShipping.currency),
+                  }).format(totalWithoutShipping.amount)}
+                </span>
+              </div>
+            </>
+          )}
         </ShoppingBag.Pricing>
       </ShoppingBag>
 
