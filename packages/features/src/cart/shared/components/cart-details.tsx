@@ -305,7 +305,7 @@ export const CartDetails = ({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <ShoppingBag>
         <ShoppingBag.Header />
         <ShoppingBag.Lines
@@ -404,21 +404,6 @@ export const CartDetails = ({
       </ShoppingBag>
 
       <div className="mx-auto w-full max-w-md text-center">
-        {/* Express Checkout */}
-        {expressCheckout && (
-          <div className="mb-4 space-y-4">
-            <div
-              inert={isDisabled || isPending}
-              className={cn("w-full", {
-                "pointer-events-none opacity-50":
-                  isDisabled || isPending,
-              })}
-            >
-              {expressCheckout}
-            </div>
-          </div>
-        )}
-
         <Button
           asChild
           size="lg"
@@ -435,6 +420,21 @@ export const CartDetails = ({
             {t("common.go-to-checkout")}
           </LocalizedLink>
         </Button>
+
+        {/* Express Checkout */}
+        {expressCheckout && (
+          <div className="mb-4 space-y-4">
+            <div
+              inert={isDisabled || isPending}
+              className={cn("w-full", {
+                "pointer-events-none opacity-50":
+                  isDisabled || isPending,
+              })}
+            >
+              {expressCheckout}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

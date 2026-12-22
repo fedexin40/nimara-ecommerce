@@ -780,11 +780,18 @@ export function ExpressCheckout({
       aria-hidden={!show}
     >
       {show && (
-        <div className="space-y-2 pb-2 pt-6">
-          <hr className="border-stone-200" />
+        <div className="space-y-2 pb-2 pt-8">
+          {/* Separador */}
+          <div className="flex items-center gap-4">
+            <hr className="flex-1 border-stone-400 dark:border-stone-700" />
+
+            <div className="text-sm text-muted-foreground">o</div>
+
+            <hr className="flex-1 border-stone-400 dark:border-stone-700" />
+          </div>
           <div className="gap-4 text-center">
             <h2 className="text-base font-semibold text-foreground">
-              Pago exprés
+              Pago Express
             </h2>
           </div>
           <p className="text-center text-sm text-muted-foreground">
@@ -813,14 +820,6 @@ export function ExpressCheckout({
           <p className="text-center text-xs text-muted-foreground">
             Pago rápido y seguro
           </p>
-          {/* Separador */}
-          <div className="flex items-center gap-4">
-            <hr className="flex-1 border-stone-200 dark:border-stone-700" />
-
-            <div className="text-sm text-muted-foreground">o</div>
-
-            <hr className="flex-1 border-stone-200 dark:border-stone-700" />
-          </div>
         </>
       )}
       {show && isProcessing && (
